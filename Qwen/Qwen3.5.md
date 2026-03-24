@@ -110,6 +110,37 @@ vllm serve Qwen/Qwen3.5-397B-A17B \
   --headless
 ```
 
+### DGX Spark Deployment (Single Node)
+
+For NVIDIA DGX Spark (single node deployment), use the following configuration with the Qwen3.5-35B-A3B-GPTQ-Int4 model:
+
+```bash
+docker run -d --gpus all --ipc=host -p 8000:8000 --name vllm-bench \
+    -v /home/nvidia/.cache/huggingface:/root/.cache/huggingface \
+    -e TORCH_CUDA_ARCH_LIST=10.0 \
+    -e PYTHONNOUSERSITE=1 \
+    vllm/vllm-openai:v0.18.0 \
+    Qwen/Qwen3.5-35B-A3B-GPTQ-Int4 \
+    --enable-prefix-caching \
+    --kv-cache-dtype fp8 \
+    --gpu-memory-utilization 0.7 \
+    --max-model-len 32768 \
+    --max-num-batched-tokens 32768 \
+    --max-num-seqs 4 \
+    --max-cudagraph-capture-size 128 \
+    --attention-backend TRITON_ATTN \
+    --enable-chunked-prefill \
+    --reasoning-parser qwen3 \
+    --trust-remote-code
+```
+
+!!! note
+    - This configuration is optimized for DGX Spark single-node deployment
+    - Uses GPTQ-Int4 quantization for the 35B model variant
+    - Lower `--max-num-seqs` (4) and `--max-cudagraph-capture-size` (128) are used to accommodate the model size and memory constraints
+    - `TORCH_CUDA_ARCH_LIST=10.0` ensures compatibility with Blackwell architecture
+    - `--reasoning-parser qwen3` is used for this model variant (different from the 397B model which uses `deepseek_r1`)
+
 ### Configuration Tips
 
 - **Prefix Caching**: Prefix caching for Mamba cache "align" mode is currently experimental. Please report any issues you may observe.
